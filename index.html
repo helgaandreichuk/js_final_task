@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Фильтр на JS — Вёрстка, CSS и логика</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #dceeff;
+            color: #12263f;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .presentation-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+        .slides {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .slide-input {
+            width: 56px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed rgba(23, 78, 133, 0.45);
+            color: #17324f;
+            font-size: 0.9rem;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+            cursor: text;
+            -moz-appearance: textfield;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .slide-input:focus {
+            border-bottom: 1px solid #2196f3;
+            background: rgba(33, 150, 243, 0.10);
+            border-radius: 6px 6px 0 0;
+        }
+
+        .slide-input::-webkit-outer-spin-button,
+        .slide-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            overflow: hidden;
+            padding: 3rem 4rem;
+            background: linear-gradient(135deg, #eaf6ff, #cfe8ff, #e3f2fd);
+            scrollbar-width: thin;
+            scrollbar-color: #7cb8e8 #dbeaf8;
+        }
+
+        .slide::-webkit-scrollbar { width: 8px; }
+        .slide::-webkit-scrollbar-track { background: #dbeaf8; }
+        .slide::-webkit-scrollbar-thumb { background: #7cb8e8; border-radius: 10px; }
+
+        .slide-content {
+            max-width: 1200px;
+            max-height: 100%;
+            overflow-y: auto;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 45px rgba(23, 78, 133, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .slide-content::-webkit-scrollbar { width: 8px; }
+        .slide-content::-webkit-scrollbar-track { background: #dbeaf8; border-radius: 10px; }
+        .slide-content::-webkit-scrollbar-thumb { background: #7cb8e8; border-radius: 10px; }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #0d47a1, #42a5f5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            color: #0d47a1;
+            border-left: 6px solid #2196f3;
+            padding-left: 20px;
+            margin: 1.5rem 0 1rem 0;
+        }
+
+        h3 { font-size: 1.6rem; color: #173a5e; margin: 1rem 0 0.8rem; }
+
+        .title-slide h1 { font-size: 4.5rem; text-align: center; margin-top: 1.5rem; }
+        .title-slide .sub { text-align: center; font-size: 1.5rem; color: #43617f; margin-top: 1rem; }
+
+        p, li { font-size: 1.2rem; line-height: 1.5; margin-bottom: 0.75rem; color: #17324f; }
+        ul, ol, .code-block { margin: 1rem 0 1rem 1.5rem; }
+        li { margin-bottom: 0.6rem; }
+
+        .code-block, pre {
+            background: #ffffff;
+            padding: 1rem 1.2rem;
+            border-radius: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            border-left: 4px solid #2196f3;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 1rem 0;
+            color: #12314f;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.08);
+        }
+
+        code {
+            font-family: 'Courier New', monospace;
+            background: rgba(33, 150, 243, 0.15);
+            color: #0b3f6b;
+            padding: 0.2rem 0.4rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            background: #2196f3;
+            color: #fff;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            display: inline-block;
+            font-size: 0.9rem;
+            margin: 0 0.25rem 1rem 0.25rem;
+        }
+
+        .two-col-layout {
+            display: grid;
+            grid-template-columns: 1.25fr 0.95fr;
+            gap: 2rem;
+            align-items: center;
+            margin-top: 1rem;
+        }
+
+        .example-block {
+            background: rgba(33, 150, 243, 0.08);
+            border-radius: 20px;
+            padding: 1rem 1.5rem;
+            margin: 1.2rem 0;
+            border-left: 4px solid #2196f3;
+        }
+
+        .task-card {
+            background: rgba(33, 150, 243, 0.08);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin: 1.2rem 0;
+            border: 1px solid rgba(33, 150, 243, 0.35);
+        }
+
+        .task-card h3 { color: #0d47a1; margin-top: 0; }
+
+        .answer-container {
+            margin-top: 1rem;
+            border-top: 1px dashed rgba(33, 150, 243, 0.45);
+            padding-top: 1rem;
+        }
+
+        .answer-content {
+            background: #eef7ff;
+            border: 1px solid rgba(33, 150, 243, 0.25);
+            border-radius: 16px;
+            padding: 1rem;
+            display: none;
+        }
+
+        .answer-content.visible { display: block; }
+
+        .unlock-btn {
+            background: #2196f3;
+            border: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: 0.2s;
+        }
+
+        .unlock-btn:hover { background: #1976d2; transform: scale(1.02); }
+
+        .answer-label {
+            font-size: 0.9rem;
+            color: #5b7894;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .demo-showcase {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 1.25rem;
+            border: 1px solid rgba(33, 150, 243, 0.25);
+            box-shadow: 0 10px 24px rgba(23, 78, 133, 0.1);
+            margin: 1.25rem 0;
+        }
+
+        .demo-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            justify-content: center;
+            padding-bottom: 0.9rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #e3f2fd;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #0d47a1;
+        }
+
+        .demo-nav span {
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            background: rgba(33, 150, 243, 0.08);
+        }
+
+        .demo-nav span.active {
+            background: #2196f3;
+            color: #ffffff;
+        }
+
+        .demo-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.9rem;
+        }
+
+        .demo-cards.two-items {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .demo-tile {
+            border-radius: 14px;
+            padding: 1.1rem 0.9rem;
+            color: #ffffff;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 6px 14px rgba(18, 49, 79, 0.12);
+        }
+
+        .tile-1 { background: linear-gradient(135deg, #42a5f5, #1e88e5); }
+        .tile-2 { background: linear-gradient(135deg, #26c6da, #00897b); }
+        .tile-3 { background: linear-gradient(135deg, #ffa726, #fb8c00); }
+        .tile-4 { background: linear-gradient(135deg, #7e57c2, #5e35b1); }
+        .tile-5 { background: linear-gradient(135deg, #ec407a, #d81b60); }
+        .tile-6 { background: linear-gradient(135deg, #37474f, #263238); }
+
+        .demo-tile .tile-cat {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            opacity: 0.9;
+            letter-spacing: 0.05em;
+        }
+
+        .demo-tile .tile-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-top: 0.35rem;
+        }
+
+        .demo-tile .tile-date {
+            font-size: 0.72rem;
+            opacity: 0.85;
+            margin-top: 0.5rem;
+        }
+
+        .demo-tile.hidden-item {
+            opacity: 0.3;
+            outline: 2px dashed #0d47a1;
+        }
+
+        .nav-controls {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: rgba(33, 150, 243, 0.92);
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 12px 24px;
+            border-radius: 60px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.25);
+        }
+
+        .nav-btn:hover { background: #1976d2; transform: scale(1.02); }
+
+        .slide-number {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            background: rgba(255, 255, 255, 0.85);
+            color: #17324f;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.15);
+        }
+
+        .global-unlock {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef5350;
+            border: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.25);
+            transition: 0.2s;
+        }
+
+        .global-unlock:hover { background: #e53935; transform: translateX(-50%) scale(1.03); }
+
+        @media (max-width: 820px) {
+            .two-col-layout { grid-template-columns: 1fr; }
+            .demo-cards, .demo-cards.two-items { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 700px) {
+            .slide-input { width: 40px; font-size: 0.8rem; }
+            .slide { padding: 1.5rem; }
+            .slide-content { padding: 1.5rem; }
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 1.5rem; }
+            p, li { font-size: 1rem; }
+            pre, .code-block { font-size: 0.8rem; }
+            .global-unlock { font-size: 0.7rem; padding: 6px 12px; bottom: 85px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="presentation-container">
+    <div class="slides" id="slidesContainer">
+
+        <!-- Слайд 1: Титульный -->
+        <div class="slide title-slide">
+            <div class="slide-content">
+                <h1>🧠 Фильтр на JS</h1>
+                <div class="sub">Вёрстка <code>index.html</code>, стили <code>style.css</code> и логика фильтрации на JavaScript</div>
+                <div style="margin-top: 2.5rem; text-align: center;">
+                    <span class="badge">HTML</span>
+                    <span class="badge">CSS</span>
+                    <span class="badge">JavaScript</span>
+                    <span class="badge">Portfolio Filter</span>
+                </div>
+                <div class="demo-showcase">
+                    <div class="demo-cards">
+                        <div class="demo-tile tile-1">
+                            <div class="tile-cat">APP</div>
+                            <div class="tile-title">Адаптивный интерфейс</div>
+                            <div class="tile-date">Проект 01</div>
+                        </div>
+                        <div class="demo-tile tile-2">
+                            <div class="tile-cat">WEBSITE</div>
+                            <div class="tile-title">Корпоративный портал</div>
+                            <div class="tile-date">Проект 02</div>
+                        </div>
+                        <div class="demo-tile tile-3">
+                            <div class="tile-cat">INTERACTION</div>
+                            <div class="tile-title">Web Design &amp; UI</div>
+                            <div class="tile-date">Проект 03</div>
+                        </div>
+                    </div>
+                </div>
+                <p style="margin-top: 2rem; text-align: center;">← → или кнопки для навигации</p>
+            </div>
+        </div>
+
+        <!-- Слайд 2: Вёрстка HTML — Шаг 1 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Вёрстка HTML</span>
+                <span class="badge">Шаг 1 из 3</span>
+                <h2>📄 index.html — Базовый каркас и подключение стилей</h2>
+                <p>Создаём файл <code>index.html</code> с кодировкой <code>UTF-8</code>, подключаем внешний файл стилей <code>style.css</code> и шрифт <code>Montserrat</code> из Google Fonts.</p>
+                <div class="code-block">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;link rel="stylesheet" href="style.css"&gt;
+    &lt;link href="https://fonts.googleapis.com/css?family=Montserrat:200,300,300i,400,700&amp;display=swap" rel="stylesheet"&gt;
+    &lt;title&gt;Portfolio&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;!-- Здесь будет содержимое страницы --&gt;
+    &lt;script src="app.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+                <div class="example-block">
+                    <p>💡 Тег <code>&lt;script src="app.js"&gt;&lt;/script&gt;</code> ставим в конце <code>&lt;body&gt;</code>, чтобы DOM-элементы уже существовали к моменту запуска скрипта.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 3: Вёрстка HTML — Шаг 2 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Вёрстка HTML</span>
+                <span class="badge">Шаг 2 из 3</span>
+                <h2>🧭 index.html — Контейнер .works и навигация .works__nav</h2>
+                <p>Внутри основного блока <code>.works</code> создаём горизонтальное меню <code>.works__nav</code>. Каждой ссылке задаём атрибут <code>id</code> — по нему скрипт поймёт, какую категорию показать.</p>
+                <div class="code-block">&lt;div class="works"&gt;
+
+    &lt;div class="works__nav"&gt;
+        &lt;a class="works__nav-link" href="#" id="all"&gt;All&lt;/a&gt;
+        &lt;a class="works__nav-link" href="#" id="app"&gt;App&lt;/a&gt;
+        &lt;a class="works__nav-link" href="#" id="website"&gt;Websites&lt;/a&gt;
+        &lt;a class="works__nav-link" href="#" id="interaction"&gt;Interaction&lt;/a&gt;
+    &lt;/div&gt;</div>
+                <div class="example-block">
+                    <p>⚠️ Важно: значения <code>id</code> у ссылок (<code>all</code>, <code>app</code>, <code>website</code>, <code>interaction</code>) должны соответствовать логике фильтрации и значениям <code>data-cat</code> у карточек.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 4: Вёрстка HTML — Шаг 3 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Вёрстка HTML</span>
+                <span class="badge">Шаг 3 из 3</span>
+                <h2>🗂️ index.html — Сетка .portfolio и карточки с data-cat</h2>
+                <p>Ниже меню добавляем контейнер <code>.portfolio</code>. Каждая карточка находится в обёртке <code>.portfolio__col</code> с атрибутом <code>data-cat</code>, указывающим категорию проекта.</p>
+                <div class="code-block">&lt;div class="portfolio"&gt;
+    &lt;div class="portfolio__col" data-cat="app"&gt;
+        &lt;div class="work" data-modal="#modal_project_1"&gt;
+            &lt;img class="work__img" src="images/portfolio1.jpg" alt=""&gt;
+            &lt;div class="work__item-content"&gt;
+                &lt;div class="work__cat"&gt;category: app&lt;/div&gt;
+                &lt;div class="work__title"&gt;
+                    Project title
+                    &lt;time class="work__date" date-time="2019-08-06 17:00"&gt;2019&lt;/time&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;!-- Остальные карточки: website и interaction --&gt;
+&lt;/div&gt;</div>
+                <div class="example-block">
+                    <p>📌 В макете используются карточки с категориями <code>app</code> (1 шт.), <code>website</code> (2 шт.) и <code>interaction</code> (3 шт.).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 5: Оформление CSS — Шаг 1 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Оформление CSS</span>
+                <span class="badge">Шаг 1 из 3</span>
+                <h2>🎨 style.css — Блок .works и центрирование меню</h2>
+                <div class="task-card">
+                    <h3>Задание: секция и горизонтальное меню</h3>
+                    <ul>
+                        <li>В класс <code>.works</code> нужно добавить ограничение максимальной ширины в сто процентов от родителя.</li>
+                        <li>В класс <code>.works__nav</code> добавляем гибкую сетку, выравниваем пункты по центру по горизонтали и задаём внешние отступы сверху и снизу.</li>
+                        <li>В класс <code>.works__nav-link</code> добавляем горизонтальные отступы между ссылками, размер шрифта двадцать пикселей, чёрный цвет текста, лёгкую прозрачность, убираем подчёркивание, делаем шрифт жирным и переводим текст в верхний регистр.</li>
+                        <li>При наведении на ссылку (<code>.works__nav-link:hover</code>) включаем подчёркивание текста.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-css-1">Показать ответ</button>
+                        </div>
+                        <div id="ans-css-1" class="answer-content">
+                            <pre>.works {
+    max-width: 100%;
+}
+
+.works__nav {
+    display: flex;
+    justify-content: center;
+    margin-top: 50px;
+    margin-bottom: 34px;
+}
+
+.works__nav-link {
+    margin: 0 20px;
+    font-size: 20px;
+    color: #000;
+    opacity: 0.8;
+    text-decoration: none;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.works__nav-link:hover {
+    text-decoration: underline;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 6: Оформление CSS — Шаг 2 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Оформление CSS</span>
+                <span class="badge">Шаг 2 из 3</span>
+                <h2>📐 style.css — Сетка карточек и оформление .work</h2>
+                <div class="task-card">
+                    <h3>Задание: сетка и карточки проектов</h3>
+                    <ul>
+                        <li>В контейнер <code>.portfolio</code> добавляем гибкую раскладку и разрешаем перенос карточек на новые строки.</li>
+                        <li>В колонку <code>.portfolio__col</code> задаём базовую ширину в двадцать восемь процентов и внутренние отступы со всех сторон по тридцать пикселей.</li>
+                        <li>В блок самой карточки <code>.work</code> добавляем скругление углов в десять пикселей, обрезку всего, что выходит за рамки, небольшую тень вокруг карточки и плавный переход тени при наведении.</li>
+                        <li>При наведении на карточку (<code>.work:hover</code>) увеличиваем размытие тени, чтобы создать эффект приподнятого элемента.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-css-2">Показать ответ</button>
+                        </div>
+                        <div id="ans-css-2" class="answer-content">
+                            <pre>.portfolio {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.portfolio__col {
+    flex-basis: 28%;
+    padding: 30px;
+}
+
+.work {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 4px;
+
+    transition: box-shadow 0.2s linear;
+}
+
+.work:hover {
+    box-shadow: 0 0 25px;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 7: Оформление CSS — Шаг 3 -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Оформление CSS</span>
+                <span class="badge">Шаг 3 из 3</span>
+                <h2>🖼️ style.css — Картинка, подписи и класс .hide</h2>
+                <div class="task-card">
+                    <h3>Задание: контент карточки и скрытие элементов</h3>
+                    <ul>
+                        <li>В класс <code>.work__img</code> добавляем блочное отображение, стопроцентную ширину и фиксированную высоту триста пикселей.</li>
+                        <li>В текстовый блок <code>.work__item-content</code> задаём внутренние отступы сверху-снизу пятнадцать пикселей и по бокам двенадцать пикселей.</li>
+                        <li>В категорию <code>.work__cat</code> добавляем размер шрифта двенадцать пикселей, нижний отступ десять пикселей, чёрный цвет и верхний регистр.</li>
+                        <li>В заголовок <code>.work__title</code> включаем flex-расположение, разводим заголовок и год по краям строки, задаём размер шрифта шестнадцать пикселей, жирное начертание, чёрный цвет и верхний регистр.</li>
+                        <li>В служебный класс <code>.hide</code> добавляем скрытие элемента из потока отображения.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-css-3">Показать ответ</button>
+                        </div>
+                        <div id="ans-css-3" class="answer-content">
+                            <pre>.work__img {
+    display: block;
+    width: 100%;
+    height: 300px;
+}
+
+.work__item-content {
+    padding: 15px 12px;
+}
+
+.work__cat {
+    font-size: 12px;
+    margin-bottom: 10px; 
+    color: #000;
+    text-transform: uppercase;
+}
+
+.work__title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    text-transform: uppercase;
+}
+
+.hide {
+    display: none;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 8: Зачем нужен фильтр -->
+        <div class="slide">
+            <div class="slide-content">
+                <h2>🧠 Зачем нужен фильтр на сайте?</h2>
+                <div class="two-col-layout">
+                    <div>
+                        <p><strong>Фильтры</strong> в каталогах и портфолио помогают посетителям быстро находить элементы нужной категории и повышают удобство работы со страницей.</p>
+                        <div class="example-block">
+                            <p>Наличие удобных фильтров подбора в коммерческих проектах также учитывается поисковыми системами <strong>Яндекс</strong> и <strong>Google</strong> при оценке удобства сайта.</p>
+                        </div>
+                    </div>
+                    <div class="demo-showcase">
+                        <div class="demo-nav">
+                            <span class="active">ALL</span>
+                            <span>APP</span>
+                            <span>WEBSITES</span>
+                            <span>INTERACTION</span>
+                        </div>
+                        <div class="demo-cards two-items">
+                            <div class="demo-tile tile-5">
+                                <div class="tile-cat">INTERACTION</div>
+                                <div class="tile-title">Project title</div>
+                                <div class="tile-date">2019</div>
+                            </div>
+                            <div class="demo-tile tile-6">
+                                <div class="tile-cat">WEBSITE</div>
+                                <div class="tile-title">Project title</div>
+                                <div class="tile-date">2019</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 9: Как будет работать фильтр (Часть 1) -->
+        <div class="slide">
+            <div class="slide-content">
+                <h2>🧠 Как будет работать фильтр?</h2>
+                <ol>
+                    <li>Получаем ссылки меню <code>a</code> через <code>querySelectorAll</code>, чтобы считывать их идентификатор <code>id</code>.</li>
+                    <li>Получаем все блоки карточек с атрибутом <code>data-cat</code> через <code>querySelectorAll('div[data-cat]')</code>.</li>
+                    <li>В цикле <code>for</code> перебираем ссылки и вешаем обработчик события клика <code>addEventListener('click', ...)</code>.</li>
+                    <li>Внутри обработчика определяем выбранную категорию и обновляем видимость каждой карточки.</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Слайд 10: Как будет работать фильтр (Часть 2) -->
+        <div class="slide">
+            <div class="slide-content">
+                <h2>🧠 Алгоритм внутри обработчика клика</h2>
+                <ul>
+                    <li>❖ записываем в переменную значение атрибута <code>id</code> нажатой ссылки (<code>getAttribute('id')</code>);</li>
+                    <li>❖ запускаем вложенный цикл <code>for</code> для перебора всех элементов категорий;</li>
+                    <li>❖ считываем значение атрибута <code>data-cat</code> текущей карточки (<code>getAttribute('data-cat')</code>);</li>
+                    <li>❖ проверяем условие <code>if-else</code>: если <code>id === "all"</code> или <code>id === dataCat</code>, удаляем класс <code>hide</code> (<code>classList.remove</code>), иначе добавляем его (<code>classList.add</code>).</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Слайд 11: Шаг 1 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 1 из 6</span>
+                <h2>🧠 Получаем ссылки навигации</h2>
+                <div class="task-card">
+                    <h3>Задание: найти все ссылки меню фильтра</h3>
+                    <ul>
+                        <li>На странице в верхнем меню (<code>.works__nav</code>) размещены ссылки фильтрации (<code>&lt;a&gt;</code>), у каждой из которых задан свой <code>id</code> (например, <code>all</code>, <code>app</code>, <code>website</code>, <code>interaction</code>).</li>
+                        <li>Объявляем переменную <code>filter</code> через <code>let</code> и обращаемся к <code>document.querySelectorAll('a')</code>, чтобы получить коллекцию всех ссылок на странице.</li>
+                        <li>Эта коллекция понадобится нам дальше, чтобы повесить на каждую ссылку реакцию на клик и узнать, какой фильтр выбрал пользователь.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-1">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-1" class="answer-content">
+                            <pre>let filter = document.querySelectorAll('a');</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 12: Шаг 2 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 2 из 6</span>
+                <h2>🧠 Получаем элементы с атрибутом data-cat</h2>
+                <div class="task-card">
+                    <h3>Задание: найти все карточки категорий</h3>
+                    <ul>
+                        <li>Каждая карточка проекта обёрнута в тег <code>&lt;div&gt;</code> с атрибутом <code>data-cat</code>, в котором записано название категории (<code>app</code>, <code>website</code>, <code>interaction</code>).</li>
+                        <li>Создаём переменную <code>cat</code> с помощью <code>let</code> и вызываем <code>document.querySelectorAll('div[data-cat]')</code>, чтобы выбрать только те элементы <code>div</code>, у которых присутствует атрибут <code>data-cat</code>.</li>
+                        <li>В переменной <code>cat</code> окажется список всех фильтруемых карточек, который мы будем перебирать при каждом клике по пункту меню.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-2">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-2" class="answer-content">
+                            <pre>let cat = document.querySelectorAll('div[data-cat]');</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 13: Шаг 3 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 3 из 6</span>
+                <h2>🧠 Цикл for и событие click</h2>
+                <div class="task-card">
+                    <h3>Задание: перебрать ссылки и повесить обработчик клика</h3>
+                    <ul>
+                        <li>Запускаем цикл <code>for ... of</code> по коллекции ссылок <code>filter</code>, чтобы на каждой итерации получать очередную ссылку в переменную <code>elem</code>.</li>
+                        <li>Внутри цикла вызываем метод <code>addEventListener</code> у элемента <code>elem</code> и передаём первым аргументом название события — <code>'click'</code>.</li>
+                        <li>Вторым аргументом передаём анонимную функцию (<code>function() { ... }</code>) — внутри неё опишем действия, которые должны выполниться после нажатия на ссылку.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-3">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-3" class="answer-content">
+                            <pre>for (let elem of filter) {
+    elem.addEventListener('click', function() {
+
+    });
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 14: Шаг 4 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 4 из 6</span>
+                <h2>🧠 Получаем id нажатой ссылки</h2>
+                <div class="task-card">
+                    <h3>Задание: считать идентификатор выбранной категории</h3>
+                    <ul>
+                        <li>Внутри обработчика клика нам нужно понять, по какой именно ссылке нажал пользователь — по <code>All</code>, <code>App</code>, <code>Websites</code> или <code>Interaction</code>.</li>
+                        <li>У элемента <code>elem</code> вызываем метод <code>getAttribute('id')</code>, который возвращает значение атрибута <code>id</code> выбранной ссылки.</li>
+                        <li>Сохраняем это значение в константу <code>id</code> с помощью <code>const</code>, так как внутри одного клика идентификатор выбранной кнопки не меняется.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-4">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-4" class="answer-content">
+                            <pre>const id = elem.getAttribute('id');</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 15: Шаг 5 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 5 из 6</span>
+                <h2>🧠 Перебор карточек и чтение data-cat</h2>
+                <div class="task-card">
+                    <h3>Задание: пройтись по всем карточкам и узнать их категорию</h3>
+                    <ul>
+                        <li>После того как мы узнали <code>id</code> нажатой ссылки, запускаем внутри обработчика клика ещё один цикл <code>for ... of</code> — теперь уже по коллекции карточек <code>cat</code>.</li>
+                        <li>На каждом шаге цикла очередная карточка попадает в переменную <code>item</code>.</li>
+                        <li>У карточки <code>item</code> с помощью метода <code>getAttribute('data-cat')</code> забираем значение атрибута <code>data-cat</code> и записываем его в константу <code>dataCat</code>, чтобы сравнить с выбранным фильтром.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-5">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-5" class="answer-content">
+                            <pre>for (let item of cat) {
+    const dataCat = item.getAttribute('data-cat');
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 16: Шаг 6 JS (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Логика JS</span>
+                <span class="badge">Шаг 6 из 6</span>
+                <h2>🧠 Проверка if-else и управление классом hide</h2>
+                <div class="task-card">
+                    <h3>Задание: показать подходящие карточки и скрыть остальные</h3>
+                    <ul>
+                        <li>Внутри цикла по карточкам используем условную конструкцию <code>if ... else</code> и сравниваем значения через строгое равенство (<code>===</code>).</li>
+                        <li>В условии проверяем два случая через логическое «или» (<code>||</code>): пользователь нажал на кнопку <code>"all"</code> (нужно показать всё) либо идентификатор ссылки <code>id</code> совпадает с категорией карточки <code>dataCat</code>.</li>
+                        <li>Если условие истинно — удаляем у карточки класс <code>"hide"</code> через <code>item.classList.remove("hide")</code>, чтобы элемент отображался.</li>
+                        <li>В ветке <code>else</code> (карточка не подходит под выбранный фильтр) — добавляем класс <code>"hide"</code> через <code>item.classList.add("hide")</code>, скрывая карточку за счёт <code>display: none</code>.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-6">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-6" class="answer-content">
+                            <pre>if (id === "all" || id === dataCat) {
+    item.classList.remove("hide");
+} else {
+    item.classList.add("hide");
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 17: Итоговый код app.js (словами + скрытый ответ) -->
+        <div class="slide">
+            <div class="slide-content">
+                <span class="badge">Проверка</span>
+                <span class="badge">Итог</span>
+                <h2>🧠 Проверь себя! Итоговый код app.js</h2>
+                <div class="task-card">
+                    <h3>Задание: собрать весь скрипт фильтрации воедино</h3>
+                    <ul>
+                        <li>Объединяем получение элементов (<code>filter</code> и <code>cat</code>), внешний цикл по ссылкам меню с обработчиком <code>click</code>, получение <code>id</code> нажатой ссылки, вложенный цикл по карточкам с чтением <code>data-cat</code> и проверку <code>if-else</code> с переключением класса <code>hide</code>.</li>
+                        <li>Проверяем в браузере переключение между <code>All</code>, <code>App</code>, <code>Websites</code> и <code>Interaction</code>: карточки должны плавно фильтроваться без перезагрузки страницы.</li>
+                        <li>Откройте скрытый блок ниже, чтобы сверить свой итоговый код с эталонным решением.</li>
+                    </ul>
+                    <div class="answer-container">
+                        <div class="answer-label">
+                            <span>🔐 Ответ (решение):</span>
+                            <button type="button" class="unlock-btn" data-answer-id="ans-js-full">Показать ответ</button>
+                        </div>
+                        <div id="ans-js-full" class="answer-content">
+                            <pre>let filter = document.querySelectorAll('a');
+let cat = document.querySelectorAll('div[data-cat]');
+
+for (let elem of filter) {
+    elem.addEventListener('click', function() {
+        const id = elem.getAttribute('id');
+
+        for (let item of cat) {
+            const dataCat = item.getAttribute('data-cat');
+
+            if (id === "all" || id === dataCat) {
+                item.classList.remove("hide");
+            } else {
+                item.classList.add("hide");
+            }
+        }
+    });
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Навигация -->
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn">◀ Назад</button>
+        <button class="nav-btn" id="nextBtn">Вперед ▶</button>
+    </div>
+    <button class="global-unlock" id="globalUnlockBtn">🔓 Показать все ответы (пароль)</button>
+    <div class="slide-number" id="slideCounter">
+        Слайд <input type="number" id="slideInput" class="slide-input" min="1" value="1" title="Введите номер слайда и нажмите Enter"> / <span id="totalSlidesSpan">1</span>
+    </div>
+</div>
+
+<script>
+    // Запрет копирования, вырезания и контекстного меню на слайдах (кроме поля ввода номера слайда)
+    document.addEventListener('copy', (e) => {
+        if (document.activeElement !== document.getElementById('slideInput')) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('cut', (e) => {
+        if (document.activeElement !== document.getElementById('slideInput')) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('contextmenu', (e) => {
+        if (document.activeElement !== document.getElementById('slideInput')) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', (e) => e.preventDefault());
+
+    const slides = document.querySelectorAll('.slide');
+    const slidesContainer = document.getElementById('slidesContainer');
+    const totalSlides = slides.length;
+    const STORAGE_KEY = 'jsFilterFullPresentationSlideIndex';
+    let currentIndex = 0;
+
+    const slideInput = document.getElementById('slideInput');
+    const totalSlidesSpan = document.getElementById('totalSlidesSpan');
+
+    function normalizeCodeBlocks(root) {
+        root.querySelectorAll('.code-block, pre').forEach(el => {
+            const lines = el.textContent.split('\n');
+            while (lines.length && lines[0].trim() === '') lines.shift();
+            while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+            if (lines.length) {
+                lines[0] = lines[0].replace(/^\s+/, '');
+            }
+            el.textContent = lines.join('\n');
+        });
+    }
+
+    function saveSlideIndex() {
+        try {
+            localStorage.setItem(STORAGE_KEY, String(currentIndex));
+        } catch (e) { }
+    }
+
+    function updateSlide() {
+        slidesContainer.style.transform = `translateX(${-currentIndex * 100}%)`;
+        slideInput.value = currentIndex + 1;
+        saveSlideIndex();
+    }
+
+    function nextSlide() {
+        if (currentIndex < totalSlides - 1) {
+            currentIndex++;
+            updateSlide();
+        }
+    }
+
+    function prevSlide() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateSlide();
+        }
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', nextSlide);
+    document.getElementById('prevBtn').addEventListener('click', prevSlide);
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement === slideInput) return;
+        if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 'u', 's'].includes(e.key.toLowerCase())) {
+            e.preventDefault();
+            return;
+        }
+        if (e.key === 'ArrowRight') nextSlide();
+        if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    function goToSlide(n) {
+        n = parseInt(n, 10);
+        if (isNaN(n)) {
+            slideInput.value = currentIndex + 1;
+            return;
+        }
+        n = Math.min(Math.max(n, 1), totalSlides);
+        currentIndex = n - 1;
+        updateSlide();
+    }
+
+    slideInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            goToSlide(slideInput.value);
+            slideInput.blur();
+        } else if (e.key === 'Escape') {
+            slideInput.value = currentIndex + 1;
+            slideInput.blur();
+        }
+    });
+
+    slideInput.addEventListener('blur', () => {
+        goToSlide(slideInput.value);
+    });
+
+    slideInput.addEventListener('focus', () => {
+        slideInput.select();
+    });
+
+    function showAnswerWithPassword(answerElementId) {
+        const password = prompt("Введите пароль для просмотра ответа:");
+        if (password === "123") {
+            const answerDiv = document.getElementById(answerElementId);
+            if (answerDiv) {
+                answerDiv.classList.add("visible");
+                const btn = document.querySelector(`.unlock-btn[data-answer-id="${answerElementId}"]`);
+                if (btn) {
+                    btn.textContent = "✓ Ответ открыт";
+                    btn.disabled = true;
+                    btn.style.opacity = "0.6";
+                    btn.style.cursor = "default";
+                }
+            }
+        } else {
+            alert("Неверный пароль! Ответ не показан.");
+        }
+    }
+
+    const globalUnlockBtn = document.getElementById('globalUnlockBtn');
+    globalUnlockBtn.addEventListener('click', () => {
+        const password = prompt("Введите мастер-пароль для показа ВСЕХ ответов:");
+        if (password === "123") {
+            const allAnswerDivs = document.querySelectorAll('.answer-content');
+            let openedCount = 0;
+            allAnswerDivs.forEach(div => {
+                if (!div.classList.contains('visible')) {
+                    div.classList.add('visible');
+                    openedCount++;
+                }
+            });
+            const allBtns = document.querySelectorAll('.unlock-btn');
+            allBtns.forEach(btn => {
+                btn.textContent = "✓ Ответ открыт";
+                btn.disabled = true;
+                btn.style.opacity = "0.6";
+                btn.style.cursor = "default";
+            });
+            alert(`Открыто ${openedCount} ответов!`);
+        } else {
+            alert("Неверный пароль! Ответы не показаны.");
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('unlock-btn')) {
+            const answerId = e.target.getAttribute('data-answer-id');
+            if (answerId) {
+                const answerDiv = document.getElementById(answerId);
+                if (answerDiv && answerDiv.classList.contains('visible')) {
+                    alert("Ответ уже открыт!");
+                    return;
+                }
+                showAnswerWithPassword(answerId);
+            }
+        }
+    });
+
+    normalizeCodeBlocks(slidesContainer);
+    totalSlidesSpan.textContent = totalSlides;
+
+    let savedIndex = NaN;
+    try {
+        savedIndex = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+    } catch (e) { }
+
+    if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < totalSlides) {
+        currentIndex = savedIndex;
+    }
+
+    updateSlide();
+</script>
+</body>
+</html>
